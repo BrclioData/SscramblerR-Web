@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="390" viewBox="0 0 1000 390" role="img" aria-labelledby="title desc">
+<title id="title">浮光岛夜色色票</title><desc id="desc">五种代表夜幕、礁石、潮水、雾白和窗灯的颜色。</desc>
+<rect width="1000" height="390" rx="8" fill="#eae8dc"/>
+<g font-family="Arial,sans-serif" fill="#324746"><text x="46" y="48" font-size="13" letter-spacing="3">FIELD NOTES  /  CHROMATIC STUDY</text><text x="954" y="48" text-anchor="end" font-size="13" letter-spacing="2">ISLE JOURNAL</text></g>
+<path d="M46 67H954M46 327H954" stroke="#b8bcae"/>
+<g><rect x="46" y="90" width="172" height="190" rx="3" fill="#112634"/><rect x="230" y="90" width="172" height="190" rx="3" fill="#34545a"/><rect x="414" y="90" width="172" height="190" rx="3" fill="#62918b"/><rect x="598" y="90" width="172" height="190" rx="3" fill="#d6dbca"/><rect x="782" y="90" width="172" height="190" rx="3" fill="#e9bb78"/></g>
+<g font-family="monospace" font-size="18" fill="#324746"><text x="46" y="308">#112634</text><text x="230" y="308">#34545A</text><text x="414" y="308">#62918B</text><text x="598" y="308">#D6DBCA</text><text x="782" y="308">#E9BB78</text></g>
+<text x="46" y="357" fill="#64716a" font-family="Arial,sans-serif" font-size="12" letter-spacing="2">DUSK PALETTE  ·  01</text>
+</svg>

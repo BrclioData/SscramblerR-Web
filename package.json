@@ -1,0 +1,21 @@
+{
+  "name": "lumen-isle-journal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "浮光岛 · 可探索的三维设计师博客",
+  "scripts": {
+    "dev": "node scripts/serve.mjs --watch",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/serve.mjs",
+    "start": "node scripts/serve.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "esbuild": "^0.25.0",
+    "markdown-it": "^14.1.0",
+    "three": "^0.180.0",
+    "yaml": "^2.8.1",
+    "chokidar": "^4.0.3"
+  }
+}

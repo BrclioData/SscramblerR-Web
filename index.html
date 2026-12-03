@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#10191f" />
+    <meta
+      name="description"
+      content="浮光岛，一座可以漫游的设计师小岛。推开海边的门，读设计手记，逛创作工坊，在窗前听一会儿海。"
+    />
+    <title>浮光岛 · Isle Journal</title>
+    <link rel="icon" href="./assets/lighthouse.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./island.css" />
+    <link rel="modulepreload" href="./island-scene.js" />
+    <script src="./island-ui.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#places">跳到岛屿导览</a>
+    <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="i-map" viewBox="0 0 24 24">
+          <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15" />
+        </symbol>
+        <symbol id="i-book" viewBox="0 0 24 24">
+          <path
+            d="M12 6C9 3.6 5.8 3.6 2.5 4.5v14c3.2-.9 6.5-.9 9.5 1.5 3-2.4 6.3-2.4 9.5-1.5v-14C18.2 3.6 15 3.6 12 6Zm0 0v14"
+          />
+        </symbol>
+        <symbol id="i-info" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5m0-9v.1" />
+        </symbol>
+        <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4" /></symbol>
+        <symbol id="i-compass" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="m16.5 7.5-3 6-6 3 3-6z" />
+        </symbol>
+        <symbol id="i-pointer" viewBox="0 0 24 24"><path d="m4 3 6 17 3-7 7-3z" /></symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6" /></symbol>
+        <symbol id="i-ne" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11" /></symbol>
+        <symbol id="i-home" viewBox="0 0 24 24"><path d="m2 11 10-8 10 8m-3-2v12H5V9m5 12v-7h4v7" /></symbol>
+        <symbol id="i-pen" viewBox="0 0 24 24">
+          <path d="m4 15-1 6 6-1L20 9l-5-5zM12 7l5 5m-13 3 5 5m7-17 2-2 5 5-2 2" />
+        </symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></symbol>
+        <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+        <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" /></symbol>
+        <symbol id="i-back" viewBox="0 0 24 24"><path d="m10 5-7 7 7 7m-7-7h18" /></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" /></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 6v6l4 2" />
+        </symbol>
+      </defs>
+    </svg>
+    <header class="masthead">
+      <div class="nav-inner">
+        <a class="brand" href="./" aria-label="浮光岛首页"
+          ><img src="./assets/lighthouse.svg" alt="" width="41" height="41" /><span
+            ><b>浮光岛</b><small>ISLE JOURNAL</small></span
+          ></a
+        >
+        <nav class="main-nav" aria-label="主导航">
+          <a href="./" aria-current="page"
+            ><svg><use href="#i-map" /></svg>岛屿地图</a
+          >
+          <a href="./library/"
+            ><svg><use href="#i-book" /></svg>图书馆</a
+          >
+          <button type="button" id="about-button">
+            <svg><use href="#i-info" /></svg>关于小岛
+          </button>
+        </nav>
+        <button type="button" class="sound" aria-pressed="false" aria-label="开启海岛环境音">
+          <svg><use href="#i-wave" /></svg><span>环境音</span><i aria-hidden="true"></i>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="hero" id="island" aria-label="浮光岛三维交互地图">
+        <div class="map-layer" id="map-layer">
+          <div class="fallback-map"></div>
+          <canvas class="sky" aria-hidden="true"></canvas>
+          <canvas
+            id="island-canvas"
+            aria-label="三维海岛。拖动或使用方向键旋转，Home 键复位，使用右下按钮缩放。也可以通过建筑名称或下方卡片进入房屋。"
+            tabindex="-1"
+          ></canvas>
+        </div>
+        <div class="map-shade"></div>
+        <div class="hero-copy">
+          <div class="eyebrow hero-eyebrow"><i></i>A DESIGNER’S ISLAND</div>
+          <h1>浮光岛</h1>
+          <div class="isle-name" lang="en">Lumen Isle</div>
+          <p>一座收藏设计、文字与日常的海上小岛。<br />循着灯火，走进我的创作世界。</p>
+          <button type="button" class="explore" id="explore">
+            <svg><use href="#i-compass" /></svg>开始探索<svg class="cta-arrow"><use href="#i-arrow" /></svg>
+          </button>
+        </div>
+        <div class="pins" id="pins">
+          <a class="pin pin-library" href="./room.html?place=library" data-place="library"
+            ><span
+              ><svg><use href="#i-book" /></svg>岛屿图书馆</span
+            ><i></i
+          ></a>
+          <a class="pin pin-studio" href="./room.html?place=studio" data-place="studio"
+            ><span
+              ><svg><use href="#i-pen" /></svg>设计工坊</span
+            ><i></i
+          ></a>
+          <a class="pin pin-cottage" href="./room.html?place=cottage" data-place="cottage"
+            ><span
+              ><svg><use href="#i-home" /></svg>生活小屋</span
+            ><i></i
+          ></a>
+        </div>
+        <button type="button" class="exit-explore" hidden>
+          <svg><use href="#i-back" /></svg>返回总览
+        </button>
+        <div class="map-footer">
+          <div class="map-hint">
+            <svg><use href="#i-pointer" /></svg
+            ><span id="hint">拖动旋转小岛<span class="hint-dot">·</span>点击地标进入房间</span>
+          </div>
+          <div class="map-tools" aria-label="地图视角控制">
+            <span class="north" aria-hidden="true"
+              >N<svg viewBox="0 0 22 25" fill="none">
+                <path d="m11 2 6 19-6-5-6 5z" stroke="currentColor" />
+                <path d="M11 2v14l-6 5z" fill="currentColor" /></svg
+            ></span>
+            <div class="zoom-group">
+              <button type="button" data-view="out" aria-label="缩小地图" title="缩小">
+                <svg><use href="#i-minus" /></svg></button
+              ><button type="button" data-view="in" aria-label="放大地图" title="放大">
+                <svg><use href="#i-plus" /></svg></button
+              ><button type="button" data-view="reset" aria-label="复位地图视角" title="复位视角">
+                <svg><use href="#i-reset" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="directory content-width" id="places" aria-labelledby="places-title">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow section-eyebrow"><i></i>ISLAND DIRECTORY</div>
+            <h2 id="places-title">岛屿导览</h2>
+          </div>
+          <span class="open-spaces"><i></i>3 处开放空间</span>
+        </div>
+        <div class="card-grid">
+          <a class="place-card" href="./room.html?place=library"
+            ><div class="card-art">
+              <img src="./assets/room-library.webp" alt="面向海湾的圆拱书窗与木书架" /><span
+                class="card-symbol"
+                ><svg><use href="#i-book" /></svg
+              ></span>
+            </div>
+            <div class="card-body">
+              <span class="card-en">THE LIBRARY</span>
+              <div class="card-title">
+                <h3>岛屿图书馆</h3>
+                <span class="card-arrow"
+                  ><svg><use href="#i-ne" /></svg
+                ></span>
+              </div>
+              <p>推开书门，翻阅岛上的文章与手记。</p>
+            </div></a
+          >
+          <a class="place-card" href="./room.html?place=studio"
+            ><div class="card-art">
+              <img src="./assets/room-studio.webp" alt="设计师的绘图桌、模型与海景窗" /><span
+                class="card-symbol"
+                ><svg><use href="#i-pen" /></svg
+              ></span>
+            </div>
+            <div class="card-body">
+              <span class="card-en">THE ATELIER</span>
+              <div class="card-title">
+                <h3>设计工坊</h3>
+                <span class="card-arrow"
+                  ><svg><use href="#i-ne" /></svg
+                ></span>
+              </div>
+              <p>走近工作台，看看灵感成形的地方。</p>
+            </div></a
+          >
+          <a class="place-card" href="./room.html?place=cottage"
+            ><div class="card-art">
+              <img src="./assets/room-cottage.webp" alt="海边小屋里温暖的沙发与唱片机" /><span
+                class="card-symbol"
+                ><svg><use href="#i-home" /></svg
+              ></span>
+            </div>
+            <div class="card-body">
+              <span class="card-en">THE COTTAGE</span>
+              <div class="card-title">
+                <h3>生活小屋</h3>
+                <span class="card-arrow"
+                  ><svg><use href="#i-ne" /></svg
+                ></span>
+              </div>
+              <p>放一张唱片，在海风里坐一会儿。</p>
+            </div></a
+          >
+        </div>
+      </section>
+      <section class="notes content-width" aria-labelledby="notes-title">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow section-eyebrow"><i></i>FIELD NOTES</div>
+            <h2 id="notes-title">近期手记</h2>
+          </div>
+          <a class="all-notes" href="./library/"
+            >全部文章<svg><use href="#i-arrow" /></svg
+          ></a>
+        </div>
+        <div class="notes-list"><!-- LATEST_POSTS --></div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <span>浮光岛 <small>ISLE JOURNAL</small></span
+      ><a href="#island">回到岛屿 ↑</a>
+    </footer>
+    <dialog id="about" aria-labelledby="about-title">
+      <div class="about-card">
+        <button class="dialog-close" aria-label="关闭关于小岛">
+          <svg><use href="#i-close" /></svg></button
+        ><img src="./assets/lighthouse.svg" width="49" height="49" alt="" />
+        <div class="eyebrow">ABOUT THE ISLAND</div>
+        <h2 id="about-title">关于浮光岛</h2>
+        <p>
+          浮光岛是一位设计师的个人博客。图书馆里收着文章，工坊里摆着图纸与模型，海边的小屋留给音乐和日常。
+        </p>
+        <p>在地图上拖动可以绕岛看风景。点一栋房屋进去，试试灯、书架和桌上的小物件。</p>
+        <a class="about-link" href="./library/"
+          >到图书馆读一篇手记 <svg><use href="#i-arrow" /></svg
+        ></a>
+      </div>
+    </dialog>
+    <script type="module" src="./island-scene.js"></script>
+  </body>
+</html>

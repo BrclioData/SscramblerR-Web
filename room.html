@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101c24" />
+    <title>岛上房屋 · 浮光岛</title>
+    <link rel="icon" href="./assets/lighthouse.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./rooms.css" />
+    <script src="./rooms.js" defer></script>
+  </head>
+  <body data-lit="true">
+    <header class="roof">
+      <div class="roof-inner">
+        <a class="brand" href="./" aria-label="浮光岛首页">
+          <img class="brand-mark" src="./assets/lighthouse.svg" width="40" height="40" alt="" />
+          <span class="brand-name">浮光岛<span class="brand-en">ISLE JOURNAL</span></span>
+        </a>
+        <a class="return-map" href="./">
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m9 5-6 6 6 6M4 11h10a6 6 0 0 1 6 6v2" />
+          </svg>
+          返回地图
+        </a>
+      </div>
+    </header>
+    <main>
+      <div class="room-heading">
+        <div>
+          <nav class="breadcrumb" aria-label="当前位置">
+            <a href="./">岛屿地图</a><span aria-hidden="true">/</span>岛上房屋
+          </nav>
+          <h1 id="room-title">岛上房屋</h1>
+          <p id="room-description" class="room-description"></p>
+        </div>
+        <button
+          type="button"
+          class="light-control"
+          id="light-control"
+          aria-label="室内灯光"
+          aria-pressed="true"
+        >
+          <span class="light-icon" id="light-icon" aria-hidden="true"></span>
+          <span id="light-label">灯光已开</span>
+          <span class="toggle-track" aria-hidden="true"><span></span></span>
+        </button>
+      </div>
+
+      <section aria-labelledby="room-title">
+        <div class="room-scene" id="scene">
+          <img class="room-image" id="room-image" alt="" />
+          <div class="room-vignette" aria-hidden="true"></div>
+          <div class="scene-hotspots" id="hotspots"></div>
+          <p class="scene-tools fallback-notice" id="fallback-notice" role="status" hidden>
+            当前设备使用静态导览
+          </p>
+          <div class="scene-tools" hidden id="scene-tools">
+            <span>拖动环顾 · 点击物件</span><button type="button" id="reset-view">复位视角</button>
+          </div>
+        </div>
+        <div class="objects">
+          <h2>室内物件</h2>
+          <div id="object-list" class="object-list"></div>
+        </div>
+      </section>
+      <noscript
+        ><p>
+          启用 JavaScript 即可探索室内家具和灯光。<a href="./library/">直接前往图书馆文章目录</a>
+        </p></noscript
+      >
+    </main>
+    <dialog id="object-dialog" aria-labelledby="dialog-title">
+      <div class="dialog-head">
+        <div>
+          <p class="dialog-place" id="dialog-place"></p>
+          <h2 id="dialog-title"></h2>
+        </div>
+        <button class="icon-button" id="dialog-close" type="button" aria-label="关闭">
+          <svg
+            viewBox="0 0 24 24"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+      <div id="dialog-body"></div>
+    </dialog>
+  </body>
+</html>

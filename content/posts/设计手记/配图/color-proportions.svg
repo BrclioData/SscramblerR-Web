@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="320" viewBox="0 0 1000 320" role="img" aria-labelledby="title desc">
+<title id="title">夜色色彩面积研究</title><desc id="desc">夜幕占一半，礁石约四分之一，接着是潮水、雾白与小面积的窗光。</desc>
+<rect width="1000" height="320" fill="#eae8dc" rx="8"/>
+<g fill="#324746" font-family="Arial,sans-serif"><text x="46" y="48" font-size="13" letter-spacing="3">FIELD NOTES  /  COLOR PROPORTIONS</text><text x="954" y="48" font-size="13" text-anchor="end" letter-spacing="2">ISLE JOURNAL</text></g>
+<path d="M46 68H954M46 250H954" stroke="#b8bcae"/>
+<path fill="#112634" d="M46 94h454v100H46z"/><path fill="#34545a" d="M500 94h227v100H500z"/><path fill="#62918b" d="M727 94h136v100H727z"/><path fill="#d6dbca" d="M863 94h64v100h-64z"/><path fill="#e9bb78" d="M927 94h27v100h-27z"/>
+<g fill="#324746" font-size="14" font-family="monospace" text-anchor="middle"><text x="273" y="222">50%</text><text x="614" y="222">25%</text><text x="795" y="222">15%</text><text x="895" y="222">7%</text><text x="940" y="222">3%</text></g><text x="46" y="281" fill="#64716a" font-family="Arial,sans-serif" font-size="12" letter-spacing="2">DUSK PALETTE  ·  02</text>
+</svg>
