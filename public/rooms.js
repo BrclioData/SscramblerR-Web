@@ -143,6 +143,23 @@
     }
   }
 
+  const menu = find('#furniture-menu');
+  const menuButton = find('#menu-toggle');
+  function toggleMenu(show) {
+    menu.hidden = !show;
+    menuButton.setAttribute('aria-expanded', String(show));
+  }
+  menuButton.addEventListener('click', () => toggleMenu(menu.hidden));
+  document.addEventListener('pointerdown', event => {
+    if (!menu.hidden && !event.target.closest('.furniture-dock')) toggleMenu(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !menu.hidden && !dialog.open) {
+      toggleMenu(false);
+      menuButton.focus();
+    }
+  });
+
   function openObject(item) {
     currentAction = item.action;
     find('#dialog-title').textContent = item.name;

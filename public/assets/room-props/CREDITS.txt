@@ -1,0 +1,22 @@
+The 3D rooms use locally optimized assets from Poly Haven.
+Source assets are released under CC0 1.0. https://polyhaven.com/license
+
+3D models
+https://polyhaven.com/a/Rockingchair_01
+https://polyhaven.com/a/wooden_ladder_02
+https://polyhaven.com/a/potted_plant_02
+https://polyhaven.com/a/wicker_basket_01
+https://polyhaven.com/a/antique_ceramic_vase_01
+https://polyhaven.com/a/desk_lamp_arm_01
+https://polyhaven.com/a/tea_set_01
+https://polyhaven.com/a/vintage_wooden_drawer_01
+https://polyhaven.com/a/mid_century_lounge_chair
+https://polyhaven.com/a/Sofa_01
+https://polyhaven.com/a/vintage_oil_lamp
+https://polyhaven.com/a/book_encyclopedia_set_01
+
+Surface materials
+https://polyhaven.com/a/wood_table_worn
+https://polyhaven.com/a/stone_brick_wall_001
+https://polyhaven.com/a/oak_wood_planks
+https://polyhaven.com/a/fabric_pattern_05

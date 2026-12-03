@@ -49,7 +49,7 @@ const waterVertex = `
 const waterFragment = `
   uniform float clock;
   uniform sampler2D ripples;
-  uniform vec3 houseLights;
+  uniform vec3 houseLights, moonDirection;
   uniform vec3 deepColor, shelfColor, mistColor, foamColor, lampColor;
   varying vec3 worldPoint;
 
@@ -57,7 +57,7 @@ const waterFragment = `
     vec2 local = p / vec2(13.05, 8.07);
     float a = atan(local.y, local.x);
     float rim = 1. + .089*cos(3.*a+.5) + .059*sin(5.*a-.1) + .032*cos(9.*a+.65);
-    return (length(local) - rim*1.083) * length(vec2(13.05*cos(a), 8.07*sin(a)));
+    return (length(local) - rim*(1.116+.012*sin(a*13.)+.015*sin(a*8.))) * length(vec2(13.05*cos(a), 8.07*sin(a)));
   }
 
   float hashCell(vec2 cell) {
@@ -103,19 +103,39 @@ const waterFragment = `
     vec4 fine = texture2D(ripples, vec2(p.x*.061 + p.y*.009, p.y*.086 - p.x*.015) + drift);
     float facets = .60*wide.r + .40*fine.r;
     float shallows = 1.-smoothstep(.15, 5.8, distanceToShore + wide.g*.46);
-    vec3 water = mix(deepColor, shelfColor, .75*shallows + .10*wide.g);
+    vec4 capillary = texture2D(ripples, vec2(p.x*.147 + p.y*.031, p.y*.235-p.x*.028) + drift*.51);
+    vec3 toEye = normalize(cameraPosition - worldPoint);
+    float surfaceHeight = .120*wide.r + .047*fine.r + .013*capillary.r;
+    vec2 ddx = dFdx(p), ddy = dFdy(p);
+    float area = ddx.x*ddy.y-ddx.y*ddy.x;
+    float hx = dFdx(surfaceHeight), hy = dFdy(surfaceHeight);
+    vec2 gradient = vec2(hx*ddy.y-hy*ddx.y, ddx.x*hy-ddy.x)/(sign(area)*max(abs(area),.000001));
+    vec3 facetNormal = normalize(vec3(-gradient.x,1.,-gradient.y));
+    vec3 reflectedSky = reflect(-toEye, facetNormal);
+    float fresnel = .08 + .92*pow(1.-clamp(dot(toEye,facetNormal),0.,1.),3.);
+    vec3 water = mix(deepColor, shelfColor, .77*shallows+.045*wide.g);
     float patches = texture2D(ripples, p*.014).g;
-    water *= .82 + facets*.34 + patches*.20;
-    float horizon = smoothstep(21., 59., radius);
-    water = mix(water, mistColor, horizon*.62);
+    water *= .73 + facets*.39 + patches*.24;
+    float skyBand = smoothstep(-.08,.33, reflectedSky.y);
+    water += vec3(.010,.048,.106)*fresnel*(.36+skyBand*.96);
+    float horizon = smoothstep(42.,210.,radius);
+    water = mix(water,mistColor,horizon*.84);
+    float shallowVeins = pow(max(0.,1.-abs(fine.r*2.-1.)),12.)*.50 + pow(max(0.,1.-abs(capillary.r*2.-1.)),16.)*.30;
+    water += shelfColor*shallowVeins*shallows*.21;
+    water *= 1.-.24*exp(-max(0.,distanceToShore)*1.06);
 
     vec2 brush = vec2(p.x*.985 + p.y*.17, p.y*.985 - p.x*.17);
     float longMark = waveGlints(brush + vec2(.025,-.093)*clock, vec2(2.75,.52), 7.);
     float shortMark = waveGlints(brush + vec2(-.023,-.057)*clock, vec2(1.40,.30), 35.);
     float windZone = .20 + .80*smoothstep(.24,.78,wide.g*.64 + fine.g*.36);
     float wind = smoothstep(.66,.92,facets);
-    float brushlight = (longMark*.15 + shortMark*.082)*windZone;
+    float brushlight = (longMark*.073 + shortMark*.049)*windZone;
     water += foamColor*(brushlight + wind*.019)*(1.-horizon*.91);
+    vec3 halfVector = normalize(toEye + moonDirection);
+    float gloss = max(0.,dot(halfVector,facetNormal));
+    float moonSpecular = pow(gloss,550.)*.52 + pow(gloss,1800.)*.56;
+    float moonScatter = pow(gloss,58.)*(.025+.062*longMark);
+    water += vec3(.35,.67,1.)*(moonSpecular*(.38+.62*capillary.g)+moonScatter)*(.35+.65*fresnel);
 
     vec4 flecks = texture2D(ripples, p*.185 + vec2(-.13,.21+clock*.003));
     float brokenEdge = distanceToShore + .15*sin(p.x*2.4+p.y*1.6+clock*.49)
@@ -125,7 +145,7 @@ const waterFragment = `
     float fringe = abs(brokenEdge - .73 - .54*fine.g - .14*sin(clock*.55+p.y));
     float second = 1.-smoothstep(.014,.065+fwidth(brokenEdge)*.45,fringe);
     float gaps = smoothstep(.31,.76,flecks.g*.76+fine.g*.24);
-    float surf = wash*gaps*.76 + second*smoothstep(.46,.82,flecks.r)*gaps*.46;
+    float surf = wash*gaps*.83 + second*smoothstep(.46,.82,flecks.r)*gaps*.56;
     float spindrift = exp(-abs(brokenEdge-.25)*2.35)*smoothstep(.65,.90,flecks.r)*gaps;
     water = mix(water, foamColor, clamp(surf+spindrift*.26,0.,.78));
 
@@ -138,7 +158,7 @@ const waterFragment = `
     float gold = .018 + flicker*flicker*.27 + (longMark*.85 + shortMark*.76)*(.38+.62*wide.r);
     water = mix(water, lampColor, min(.81,warmth*gold));
 
-    float alpha = 1.-smoothstep(34.,54.,radius);
+    float alpha = 1.-smoothstep(185.,267.,radius);
     if(alpha<.006) discard;
     gl_FragColor = vec4(water, alpha);
     #include <colorspace_fragment>
@@ -152,7 +172,8 @@ function waterGeometry(T) {
   const points = [0, 0, 0],
     triangles = [];
   for (let j = 1; j <= bands; j++) {
-    const radius = 67 * (j / bands) ** 1.47;
+    const t=j/bands;
+    const radius = t<.68 ? 29*(t/.68)**1.15 : 29+245*((t-.68)/.32)**1.72;
     const offset = (j % 2) * 0.5;
     const row = 1 + (j - 1) * slices;
     for (let i = 0; i < slices; i++) {
@@ -181,8 +202,8 @@ function buildHeadlands(T) {
     colors = [],
     indices = [];
   const layers = [
-    { count: 9, radius: 38, height: 1.35, offset: 0.24, color: '#314862' },
-    { count: 7, radius: 30, height: 1.03, offset: -0.19, color: '#243e52' },
+    { count: 12, radius: 155, height: 9.8, offset: .24, color: '#345a80' },
+    { count: 9, radius: 107, height: 5.2, offset: -.19, color: '#20486c' },
   ];
   for (const layer of layers) {
     for (let i = 0; i < layer.count; i++) {
@@ -190,13 +211,13 @@ function buildHeadlands(T) {
       const radius = layer.radius + rng() * 4;
       const dx = Math.cos(angle),
         dz = Math.sin(angle);
-      const width = 5.0 + rng() * 8.0,
-        depth = 2.0 + rng() * 3.1;
+      const width = layer.radius*(.19+rng()*.17),
+        depth = layer.radius*(.036+rng()*.058);
       const amplitude = layer.height * (0.55 + rng() * 0.85);
       const phase = rng() * 6,
         tint = new T.Color(layer.color);
       const offset = vertices.length / 3;
-      const columns = 30,
+      const columns = 75,
         rows = 7;
       for (let c = 0; c <= columns; c++) {
         const u = (c / columns - 0.5) * 2;
@@ -205,7 +226,7 @@ function buildHeadlands(T) {
           0.76 +
           0.23 * Math.sin(7 * u + phase) +
           0.19 * Math.sin(14.1 * u - phase) +
-          0.07 * Math.sin(29 * u + phase);
+          0.10 * Math.sin(29 * u + phase) + .046*Math.sin(64.2*u+phase*.67);
         const spine = depth * 0.18 * Math.sin(u * 4 + phase);
         for (let j = 0; j <= rows; j++) {
           const v = (j / rows - 0.5) * 2;
@@ -252,7 +273,7 @@ function buildHeadlands(T) {
       varying float visibility;
       void main() {
         if(visibility<.004) discard;
-        gl_FragColor=vec4(ink,visibility*.51);
+        gl_FragColor=vec4(ink,visibility*.80);
         #include <colorspace_fragment>
       }`,
   });
@@ -301,11 +322,12 @@ export function createOcean(THREE) {
   const uniforms = {
     clock: { value: 0 },
     houseLights: { value: new THREE.Vector3(1, 1, 1) },
+    moonDirection: {value:new THREE.Vector3(-.36,.19,-1).normalize()},
     ripples: { value: rippleTexture(THREE) },
-    deepColor: { value: new THREE.Color('#17334b') },
-    shelfColor: { value: new THREE.Color('#36767d') },
-    mistColor: { value: new THREE.Color('#263c55') },
-    foamColor: { value: new THREE.Color('#a2ceca') },
+    deepColor: { value: new THREE.Color('#0d2e4b') },
+    shelfColor: { value: new THREE.Color('#2d8990') },
+    mistColor: { value: new THREE.Color('#214868') },
+    foamColor: { value: new THREE.Color('#b5dcdd') },
     lampColor: { value: new THREE.Color('#f1bd76') },
   };
   const water = new THREE.Mesh(
@@ -325,6 +347,9 @@ export function createOcean(THREE) {
     group,
     update(timeSeconds) {
       uniforms.clock.value = timeSeconds;
+    },
+    setMoonDirection(x,y,z) {
+      uniforms.moonDirection.value.set(x,y,z).normalize();
     },
     setHouseLights(library, studio, cottage) {
       uniforms.houseLights.value.set(Number(library), Number(studio), Number(cottage));

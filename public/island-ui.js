@@ -1,27 +1,47 @@
 (() => {
   const hero = document.querySelector('.hero');
-  const enter = document.querySelector('#explore');
-  const leave = document.querySelector('.exit-explore');
-  const about = document.querySelector('#about');
+  const guide = document.querySelector('#guide');
+  const guideButton = document.querySelector('#guide-button');
   const soundButton = document.querySelector('.sound');
-  function explore(active) {
-    hero.classList.toggle('exploring', active);
-    leave.hidden = !active;
-    enter.tabIndex = active ? -1 : 0;
-    hero.dispatchEvent(new CustomEvent('explore-mode', { detail: active }));
-    (active ? leave : enter).focus({ preventScroll: true });
-  }
-  enter.addEventListener('click', () => explore(true));
-  leave.addEventListener('click', () => explore(false));
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && hero.classList.contains('exploring') && !about.open) explore(false);
-  });
-  document.querySelector('#about-button').addEventListener('click', () => about.showModal());
-  about.querySelector('.dialog-close').addEventListener('click', () => about.close());
-  about.addEventListener('click', (e) => {
-    if (e.target === about) about.close();
-  });
+  const immersive = document.querySelector('.hud-toggle');
+  const full = document.querySelector('.fullscreen');
 
+  function setQuietView(quiet) {
+    hero.classList.toggle('quiet-view',quiet);
+    hero.querySelector('.map-header').inert = quiet;
+    hero.querySelector('#pins').inert = quiet;
+    hero.querySelector('.zoom-group').inert = quiet;
+    immersive.setAttribute('aria-pressed',String(quiet));
+    immersive.setAttribute('aria-label',quiet ? '显示地图界面':'隐藏界面，欣赏风景');
+    immersive.title = quiet ? '显示地图界面 (H)' : '隐藏界面 (H)';
+    immersive.querySelector('use').setAttribute('href',quiet ? '#i-eyeoff':'#i-eye');
+  }
+  immersive.addEventListener('click',()=>setQuietView(!hero.classList.contains('quiet-view')));
+  guideButton.addEventListener('click',()=>guide.showModal());
+  guide.querySelector('.dialog-close').addEventListener('click',()=>guide.close());
+  guide.addEventListener('click',event=>{
+    if(event.target!==guide)return;
+    const rect=guide.getBoundingClientRect();
+    if(event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom)guide.close();
+  });
+  document.addEventListener('keydown',event=>{
+    if(guide.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat)return;
+    if(event.key.toLowerCase()==='h')setQuietView(!hero.classList.contains('quiet-view'));
+    if(event.key==='Escape' && hero.classList.contains('quiet-view'))setQuietView(false);
+  });
+  if(!document.fullscreenEnabled)full.hidden=true;
+  else {
+    full.addEventListener('click',async()=>{
+      try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
+      catch{full.title='当前窗口已铺满视口';}
+    });
+    document.addEventListener('fullscreenchange',()=>{
+      const active=Boolean(document.fullscreenElement);
+      full.setAttribute('aria-label',active?'退出浏览器全屏':'进入浏览器全屏');
+      full.title=full.getAttribute('aria-label');
+      full.querySelector('use').setAttribute('href',active?'#i-compress':'#i-expand');
+    });
+  }
   let audio, volume;
   let wantsSound = false;
   function createShoreSound() {

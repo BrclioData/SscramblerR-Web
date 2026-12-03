@@ -1,5 +1,7 @@
 import { createPainter, seedRandom } from './island-geometry.js';
 import { makeBuildings, buildingSpecs } from './island-buildings.js';
+import { makeGround } from './landscape.js';
+import { makeForest } from './forest.js';
 
 const TAU = Math.PI * 2;
 const shoreline = (a) =>
@@ -16,7 +18,7 @@ function ground(x, z) {
   const r = relativeRadius(x, z);
   let h =
     1.82 + 0.41 * Math.sin(x * 0.35 - 0.4) - 0.52 * Math.sin(z * 0.49) + 0.27 * Math.cos((x + z) * 0.65);
-  h += 0.72 * Math.max(0, -z / 8);
+  h += 1.08 * Math.max(0, -z / 8) + .14*Math.sin(x*.83+z*1.34) + .12*Math.sin(x*.57-z*.84);
   h -= Math.max(0, r - 0.68) * 2.04;
   for (const s of Object.values(buildingSpecs)) {
     const dx = x - s.x,
@@ -83,264 +85,11 @@ function nearHouse(x, z, pad) {
   });
 }
 
-function islandTerrain(p, rng, pick) {
-  const grasses = ['#728453', '#7d8b59', '#758355', '#6c8052', '#788956', '#758354', '#808a58'];
-  const cliff = [
-    '#879084',
-    '#76847e',
-    '#7b807d',
-    '#8a8a7d',
-    '#9d9984',
-    '#8b8c81',
-    '#a39c87',
-    '#758078',
-    '#737978',
-  ];
-  const shadowCliff = ['#596765', '#697471', '#76817b', '#66726d', '#718078', '#798078'];
-  const samples = 64,
-    tiers = 15;
-  let previous;
-  for (let ring = 0; ring <= tiers; ring++) {
-    const points = [];
-    for (let i = 0; i < samples; i++) {
-      const a = (i * TAU) / samples;
-      const rr = ring === 0 ? 0 : ring === tiers ? 1 : (ring + (rng() - 0.5) * 0.39) / tiers;
-      const [x, z] = coastalPoint(a + (ring > 0 && ring < tiers ? (rng() - 0.5) * 0.064 : 0), rr);
-      points.push([x, ground(x, z), z]);
-    }
-    if (previous)
-      for (let i = 0; i < samples; i++) {
-        const next = (i + 1) % samples;
-        p.tri(previous[i], points[next], points[i], pick(grasses));
-        if (ring > 1) p.tri(previous[i], previous[next], points[next], pick(grasses));
-      }
-    previous = points;
-  }
-  const edge = previous;
-  const rims = [edge];
-  for (let level = 1; level <= 3; level++) {
-    const rim = [];
-    for (let i = 0; i < samples; i++) {
-      const a = (i * TAU) / samples + Math.sin(i * 1.35 + level) * 0.025;
-      const [x, z] = coastalPoint(
-        a,
-        level === 1 ? 1.018 + rng() * 0.022 : level === 2 ? 1.046 + rng() * 0.034 : 1.06 + rng() * 0.056,
-      );
-      const y =
-        level === 1
-          ? edge[i][1] - 0.19 - rng() * 0.15
-          : level === 2
-            ? 0.22 + rng() * 0.37
-            : -0.3 - rng() * 0.17;
-      rim.push([x, y, z]);
-    }
-    const prev = rims[level - 1];
-    for (let i = 0; i < samples; i++) {
-      const j = (i + 1) % samples,
-        palette = level === 1 ? ['#79805c', '#8a896b', '#777d62'] : level === 2 ? cliff : shadowCliff;
-      p.tri(prev[i], prev[j], rim[j], pick(palette));
-      p.tri(prev[i], rim[j], rim[i], pick(palette));
-    }
-    rims.push(rim);
-  }
-  // Distinct tide-worn stones break up the angular shoreline at water level.
-  for (let i = 0; i < 138; i++) {
-    const a = rng() * TAU,
-      [x, z] = coastalPoint(a, 1.008 + rng() * 0.104);
-    const size = 0.17 + rng() ** 2 * 0.75;
-    p.rock(
-      x,
-      0.035 + rng() * 0.17,
-      z,
-      size * (1 + rng() * 0.6),
-      size * (0.26 + rng() * 0.21),
-      size * (0.65 + rng() * 0.49),
-      pick(cliff),
-      rng() * 0.24,
-      rng() * TAU,
-      rng() * 0.13,
-    );
-  }
-  for (let i = 0; i < 45; i++) {
-    const a = rng() * TAU,
-      [x, z] = coastalPoint(a, 0.91 + rng() * 0.1),
-      s = 0.21 + rng() * 0.54;
-    if (nearHouse(x, z, 0.22) || onPath(x, z, 0.4)) continue;
-    p.rock(x, ground(x, z) - 0.05, z, s, s * 0.47, s * 0.8, pick(cliff), 0.12, rng() * TAU, 0.05);
-  }
-}
-function layPaths(p, rng, pick) {
-  const colors = ['#baab85', '#b6a181', '#c6b287', '#aa9c7b', '#c7b693', '#c1b18c'];
-  for (const route of routes) {
-    for (let seg = 1; seg < route.length; seg++) {
-      const a = route[seg - 1],
-        b = route[seg],
-        dx = b[0] - a[0],
-        dz = b[1] - a[1];
-      const l = Math.hypot(dx, dz),
-        n = Math.ceil(l / 0.46),
-        nx = -dz / l,
-        nz = dx / l,
-        yaw = Math.atan2(dx, dz);
-      for (let i = 0; i < n; i++) {
-        const t = i / n,
-          u = (i + 1) / n;
-        const x = a[0] + dx * t,
-          z = a[1] + dz * t,
-          xx = a[0] + dx * u,
-          zz = a[1] + dz * u;
-        const ww = 0.44;
-        const pt = (x, z, side) => [
-          x + side * ww * nx,
-          ground(x + side * ww * nx, z + side * ww * nz) + 0.055,
-          z + side * ww * nz,
-        ];
-        p.quad(pt(x, z, -1), pt(x, z, 1), pt(xx, zz, 1), pt(xx, zz, -1), pick(colors));
-        const mx = (x + xx) / 2,
-          mz = (z + zz) / 2;
-        p.box(
-          mx,
-          ground(mx, mz) + 0.08,
-          mz,
-          0.49 + rng() * 0.22,
-          0.075,
-          (l / n) * 0.7,
-          pick(colors),
-          0,
-          yaw + (rng() - 0.5) * 0.19,
-          0,
-        );
-      }
-    }
-  }
-}
 function lantern(p, x, y, z, h = 0.81) {
   p.taper(x, y + h / 2, z, 0.044, 0.072, h, 6, '#755b3d');
   p.box(x, y + h + 0.1, z, 0.146, 0.22, 0.146, '#ffd788', 0, 0, 0, 'light');
   p.taper(x, y + h + 0.245, z, 0.026, 0.174, 0.095, 4, '#76623e', Math.PI / 4);
   p.taper(x, y + h - 0.022, z, 0.116, 0.081, 0.06, 4, '#876c49', Math.PI / 4);
-}
-function treesAndGroundCover(p, rng, pick) {
-  const trees = [];
-  const canopies = [
-    ['#214e49', '#2d5d52', '#406c5c', '#58796a'],
-    ['#1d4746', '#265751', '#38645b', '#4a7367'],
-    ['#244f49', '#336050', '#426b56', '#597a64'],
-    ['#2b5149', '#386455', '#47715c', '#60816a'],
-  ];
-  function pine(x, z, height) {
-    const y = ground(x, z) - 0.045,
-      spin = rng() * TAU,
-      span = height * (0.177 + rng() * 0.077),
-      cols = pick(canopies);
-    p.taper(
-      x,
-      y + height * 0.27,
-      z,
-      0.07,
-      0.13,
-      height * 0.57,
-      6,
-      '#735a40',
-      spin,
-      height * 0.36,
-      height * 0.36,
-    );
-    for (let k = 0; k < 5; k++) {
-      const bottom = [0.14, 0.3, 0.46, 0.61, 0.74][k],
-        top = [0.51, 0.64, 0.77, 0.9, 1][k],
-        width = span * [0.96, 1, 0.83, 0.62, 0.39][k];
-      const count = k < 3 ? 9 : 7,
-        bend = (k - 1) * height * 0.012,
-        angle = spin + k * 0.49,
-        ring = [];
-      for (let i = 0; i < count * 2; i++) {
-        const a = angle + (i * Math.PI) / count,
-          r = width * (i % 2 ? 0.46 + rng() * 0.13 : 0.81 + rng() * 0.25);
-        const lift = i % 2 ? 0.07 + rng() * 0.04 : -0.03 - rng() * 0.028;
-        ring.push([x + bend + Math.cos(a) * r, y + height * (bottom + lift), z + Math.sin(a) * r * 0.95]);
-      }
-      const core = [x + bend + height * 0.012, y + height * top, z],
-        under = [x + bend, y + height * (bottom + 0.052), z];
-      for (let i = 0; i < ring.length; i++) {
-        const a = ring[i],
-          b = ring[(i + 1) % ring.length];
-        p.tri(core, b, a, cols[Math.min(3, k + (i % 2 ? 0 : 1))]);
-        p.tri(under, a, b, cols[0]);
-      }
-    }
-  }
-  function leafy(x, z, h) {
-    const y = ground(x, z),
-      col = pick(['#6c8353', '#859351', '#8b9457', '#a99a5f']);
-    p.taper(x, y + h * 0.29, z, 0.065, 0.12, h * 0.59, 6, '#7e6244');
-    for (let i = 0; i < 4; i++) {
-      const a = (i * TAU) / 3.5;
-      p.rock(
-        x + Math.cos(a) * h * 0.16,
-        y + h * (0.62 + i * 0.045),
-        z + Math.sin(a) * h * 0.15,
-        h * 0.3,
-        h * 0.32,
-        h * 0.3,
-        col,
-        0.2,
-        a,
-        0.08,
-      );
-    }
-  }
-  // Forest density increases north of the village, preserving open views across the front gardens.
-  for (let i = 0; i < 1650 && trees.length < 120; i++) {
-    const x = rng() * 27 - 13.5,
-      z = rng() * 17 - 8.5;
-    if (relativeRadius(x, z) > 0.97 || nearHouse(x, z, 0.65) || onPath(x, z, 0.8)) continue;
-    if (x < -9.15 && z > -3.32 && z < 3.05) continue;
-    if (x > 5.6 && x < 8.3 && z < -0.12 && z > -5.6) continue;
-    if (x > 2.1 && x < 6.0 && z > -2.75 && z < 0.7) continue;
-    if (x < -4.65 && x > -8 && z > 1 && z < 3.44) continue;
-    if (z > 1 && Math.sin(x * 0.56 + z * 0.7) > 0.04 && rng() < 0.83) continue;
-    const h = (z < 0.8 ? 2.2 : 1.36) + rng() * (z < 0.8 ? 3.1 : 1.78);
-    const radius = 0.44 + h * 0.1;
-    if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < t.radius + radius)) continue;
-    if (z > 1.7 && x > -4.8 && x < -1.0 && h > 2.8) continue;
-    trees.push({ x, z, radius });
-    if (rng() < 0.036 && z < 1.5) leafy(x, z, h * 0.78);
-    else pine(x, z, h);
-  }
-  for (let i = 0; i < 830; i++) {
-    const x = rng() * 27 - 13.5,
-      z = rng() * 17 - 8.5;
-    if (relativeRadius(x, z) > 0.98 || nearHouse(x, z, 0.05) || onPath(x, z, 0.48)) continue;
-    const y = ground(x, z),
-      size = 0.08 + rng() * 0.24;
-    if (rng() < 0.28) {
-      p.rock(
-        x,
-        y + 0.065,
-        z,
-        size,
-        0.11 + rng() * 0.12,
-        size * 0.75,
-        pick(['#63794f', '#819055', '#7b8950', '#928b54']),
-        0.3,
-        rng() * TAU,
-        0.11,
-      );
-    } else {
-      const col = pick(['#8e985c', '#94a167', '#9c9b60', '#6b8256']);
-      for (let k = 0; k < 2; k++) {
-        const ox = x + k * 0.044;
-        p.tri(
-          [ox, y, z],
-          [ox + 0.07, y, z + 0.04],
-          [ox + (rng() - 0.5) * 0.12, y + 0.09 + rng() * 0.11, z],
-          col,
-        );
-      }
-      if (rng() > 0.9) p.rock(x, y + 0.14, z, 0.051, 0.045, 0.048, pick(['#f0d391', '#d8b582', '#d5d4a5']));
-    }
-  }
 }
 function lighthouse(p, rng, pick) {
   const x = -14.01,
@@ -505,7 +254,7 @@ function waterfront(p, rng, pick) {
   const dockEnd = boards[boards.length - 1];
   p.beam(pt(0, 0.37, 1), [dockEnd[0], dockEnd[1] - 0.09, dockEnd[2]], 0.024, '#a7956c');
 }
-function villageDetails(p, rng) {
+function villageDetails(p, rng, lights) {
   for (const [x, z] of [
     [-7.76, 5.9],
     [-3.01, 5.77],
@@ -516,7 +265,9 @@ function villageDetails(p, rng) {
     [8.71, 4.71],
     [-8.47, 2.66],
   ]) {
-    lantern(p, x, ground(x, z), z, 0.61 + rng() * 0.23);
+    const y=ground(x,z), height=.68+rng()*.26;
+    lantern(p,x,y,z,height);
+    lights.push([x,y+height+.1,z]);
   }
   function fencing(points) {
     for (let i = 0; i < points.length; i++) {
@@ -559,12 +310,17 @@ export function createIsland(THREE) {
   const painter = createPainter(THREE, landscape);
   const rng = seedRandom(126719),
     pick = (items) => items[Math.floor(rng() * items.length)];
-  islandTerrain(painter, rng, pick);
-  layPaths(painter, rng, pick);
-  treesAndGroundCover(painter, rng, pick);
+  const site = {ground, coastalPoint, relativeRadius, nearHouse, onPath, routes};
+  makeGround(THREE, landscape, site);
+  makeForest(THREE, landscape, painter, site);
+  const lights=[];
   lighthouse(painter, rng, pick);
   waterfront(painter, rng, pick);
-  villageDetails(painter, rng);
+  villageDetails(painter, rng, lights);
+  const dockX=-10.47, dockZ=9.44;
+  lantern(painter,dockX,.63,dockZ,1.10);
+  lights.push([dockX,1.83,dockZ]);
+  group.userData.lanterns=lights;
   painter.finish();
   group.add(landscape);
   const buildings = makeBuildings(THREE);
